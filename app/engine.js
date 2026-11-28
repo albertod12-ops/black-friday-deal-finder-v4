@@ -1,0 +1,113 @@
+// DealSummit v3 — scoring, filtering and cross-store compare logic.
+// A deal's score is half its discount share and half its verdict weight:
+// LOWEST EVER counts 100, STRONG 75, ROUTINE 45. The board ranks by score,
+// ties broken by the bigger dollar saving, then the bigger discount.
+import { DEALS, COMPARE_IDS } from "./catalog.js";
+
+export const VERDICT_WEIGHT = { "LOWEST EVER": 100, STRONG: 75, ROUTINE: 45 };
+
+export function discountPct(d) {
+  return Math.round(((d.was - d.sale) / d.was) * 1000) / 10;
+}
+
+export function dollarsSaved(d) {
+  return Math.round((d.was - d.sale) * 100) / 100;
+}
+
+export function dealScore(d) {
+  const w = VERDICT_WEIGHT[d.verdict] ?? 45;
+  return Math.round(discountPct(d) * 0.5 + w * 0.5);
+}
+
+export function money(n) {
+  const s = n.toFixed(2);
+  return "$" + (s.endsWith(".00") ? s.slice(0, -3) : s);
+}
+
+export function byScore(a, b) {
+  const s = dealScore(b) - dealScore(a);
+  if (s !== 0) return s;
+  const d = dollarsSaved(b) - dollarsSaved(a);
+  if (d !== 0) return d;
+  return discountPct(b) - discountPct(a);
+}
+
+export function byBiggestPct(a, b) {
+  return discountPct(b) - discountPct(a);
+}
+
+export function byBiggestSave(a, b) {
+  return dollarsSaved(b) - dollarsSaved(a);
+}
+
+export function byLowestPrice(a, b) {
+  return a.sale - b.sale;
+}
+
+export const SORTS = {
+  score: { label: "Top score", fn: byScore },
+  pct: { label: "Biggest % off", fn: byBiggestPct },
+  save: { label: "Biggest $ saving", fn: byBiggestSave },
+  price: { label: "Lowest price", fn: byLowestPrice },
+};
+
+// Filters: { q, cat, store, minPct, sort }. Every filter narrows the same
+// list the board renders, so the board visibly follows the controls.
+export function applyFilters(f) {
+  const q = (f.q || "").trim().toLowerCase();
+  let list = DEALS.filter((d) => {
+    if (f.cat && d.cat !== f.cat) return false;
+    if (f.store && d.store !== f.store) return false;
+    if (f.minPct && discountPct(d) < f.minPct) return false;
+    if (q && !(d.name + " " + d.cat + " " + d.store).toLowerCase().includes(q))
+      return false;
+    return true;
+  });
+  const sort = SORTS[f.sort] || SORTS.score;
+  return [...list].sort(sort.fn);
+}
+
+export function topBoard(n) {
+  return [...DEALS].sort(byScore).slice(0, n);
+}
+
+export function countVerdict(v) {
+  return DEALS.filter((d) => d.verdict === v).length;
+}
+
+export function deepestCut() {
+  return Math.max(...DEALS.map((d) => discountPct(d)));
+}
+
+export function totalTopSave(n) {
+  return topBoard(n).reduce((t, d) => t + dollarsSaved(d), 0);
+}
+
+// Store search links: the store's own search for the product name.
+const SEARCH_BASE = {
+  Amazon: "https://www.amazon.com/s?k=",
+  "Best Buy": "https://www.bestbuy.com/site/searchpage.jsp?st=",
+  Walmart: "https://www.walmart.com/search?q=",
+  Target: "https://www.target.com/s?searchTerm=",
+};
+
+export function storeLink(store, name) {
+  return (SEARCH_BASE[store] || "https://www.amazon.com/s?k=") + encodeURIComponent(name);
+}
+
+// One compare row per product: the deal itself plus every rival price,
+// cheapest first, with the winning store flagged.
+export function compareRows() {
+  return COMPARE_IDS.map((id) => {
+    const d = DEALS.find((x) => x.id === id);
+    const cells = [{ store: d.store, price: d.sale, main: true }];
+    for (const [store, price] of d.rivals || []) cells.push({ store, price, main: false });
+    cells.sort((a, b) => a.price - b.price);
+    const best = cells[0].price;
+    return { deal: d, cells: cells.map((c) => ({ ...c, cheapest: c.price === best })) };
+  });
+}
+
+export function findDeal(id) {
+  return DEALS.find((d) => d.id === id);
+}
