@@ -29,6 +29,26 @@ export function traps() {
   return DEALS.filter((d) => d.trap);
 }
 
+// Spotlight: the real discount is the sale against the street price the
+// item actually sold at just before Black Friday — the same standard as
+// a trap, but the cut holds up. Scores and verdicts are untouched.
+export function realDiscountPct(d) {
+  if (!d.spotlight) return discountPct(d);
+  return Math.round(((d.spotlight.street - d.sale) / d.spotlight.street) * 1000) / 10;
+}
+
+export function realSavedSpot(d) {
+  return d.spotlight ? Math.round((d.spotlight.street - d.sale) * 100) / 100 : dollarsSaved(d);
+}
+
+export function spotlightDeals() {
+  return DEALS.filter((d) => d.spotlight).sort((a, b) => realDiscountPct(b) - realDiscountPct(a));
+}
+
+export function totalSpotSave() {
+  return spotlightDeals().reduce((s, d) => s + realSavedSpot(d), 0);
+}
+
 export function dealScore(d) {
   const w = VERDICT_WEIGHT[d.verdict] ?? 45;
   return Math.round(discountPct(d) * 0.5 + w * 0.5);

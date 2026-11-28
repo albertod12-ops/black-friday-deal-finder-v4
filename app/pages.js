@@ -10,6 +10,10 @@ import {
   realSaved,
   trapPadding,
   traps,
+  realDiscountPct,
+  realSavedSpot,
+  spotlightDeals,
+  totalSpotSave,
   money,
   applyFilters,
   topBoard,
@@ -76,6 +80,27 @@ function statCards() {
   return `<section class="stats">${cards
     .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`)
     .join("")}</section>`;
+}
+
+function spotlightSection() {
+  // The five big tickets whose cut is real against the street price, not
+  // just against the crossed-out "was" — biggest real discount first.
+  // Shown only on the unfiltered home board: a filtered board is about
+  // the filter, not the spotlight.
+  const list = spotlightDeals();
+  const cards = list
+    .map(
+      (d) => `<a class="spot-card" href="#/deal/${d.id}">
+        <span class="spot-pct">−${realDiscountPct(d)}% <i>real</i></span>
+        <b>${esc(d.name)}</b>
+        <span class="spot-store">${esc(d.store)} · ${esc(d.cat)}</span>
+        <span class="spot-price">${money(d.sale)} <s>${money(d.spotlight.street)} street</s></span>
+        <span class="spot-save">save ${money(realSavedSpot(d))} vs street</span>
+        <span class="spot-src">Street ${money(d.spotlight.street)} · ${esc(d.spotlight.streetWhen)} (${esc(d.spotlight.streetSrc)})</span>
+      </a>`
+    )
+    .join("");
+  return `<section class="spot"><div class="spot-head"><h2>Big tickets, big real discounts</h2><span>Real cuts vs the street price — not the crossed-out “was”. Five deals save ${money(totalSpotSave())} vs street.</span></div><div class="spot-row">${cards}</div></section>`;
 }
 
 function doorbusterStrip() {
@@ -149,15 +174,17 @@ function renderBoard(f) {
   const fullList = rest.length
     ? `<h2 class="board-title">All ${list.length} deals</h2>${dealTable(rest, 13)}`
     : "";
+  const showSpot = !f.q && !f.cat && !f.store && !f.minPct && !f.trapsOnly;
   app.innerHTML = `
     ${statCards()}
+    ${showSpot ? spotlightSection() : ""}
     ${doorbusterStrip()}
     ${filterBar(f)}
     <h2 class="board-title">${boardTitle(f, top.length)}</h2>
     ${list.length === 0 ? `<p class="empty">No deals match these filters — clear the search or pick another category.</p>` : dealTable(top, 1)}
     <p class="board-note">${note}</p>
     ${fullList}
-    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. Trap street prices checked 28 Nov 2026, 14:55 UTC. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings.</p>`;
+    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. Trap street prices checked 28 Nov 2026, 14:55 UTC. Spotlight street prices checked 28 Nov 2026, 15:40 UTC. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings, Pangoly, whichtvshouldibuy.</p>`;
   wireFilters(f);
 }
 
@@ -239,6 +266,20 @@ function renderDeal(id) {
     ? `<div><dt>Street price</dt><dd>${money(d.trap.street)}</dd></div>
           <div><dt>Real saving</dt><dd>${money(d.trap.real)}</dd></div>`
     : "";
+  // Spotlight callout: the green mirror of the trap box — the street price
+  // is named and dated, and the cut holds up against it.
+  const spotBox = d.spotlight
+    ? `<section class="spot-box">
+      <h3>✓ Real discount — verified against the street price</h3>
+      <p class="trap-legend"><span class="lg-pay">You pay ${money(d.sale)}</span> · <span class="lg-real">Real saving ${money(realSavedSpot(d))}</span></p>
+      <p>The ${money(d.spotlight.street)} street price is what this item actually sold at before Black Friday (${esc(d.spotlight.streetWhen)}, ${esc(d.spotlight.streetSrc)}). At ${money(d.sale)} the real cut is <b>−${realDiscountPct(d)}%</b> — a real saving of <b>${money(realSavedSpot(d))}</b>, not just the ${money(dollarsSaved(d))} implied by the crossed-out “was”.</p>
+      <p class="trap-src">Street price checked ${esc(d.spotlight.checked)}. The “was” price ${money(d.was)} is the store’s usual price.</p>
+    </section>`
+    : "";
+  const spotGlance = d.spotlight
+    ? `<div><dt>Street price</dt><dd>${money(d.spotlight.street)}</dd></div>
+          <div><dt>Real saving</dt><dd>${money(realSavedSpot(d))}</dd></div>`
+    : "";
   app.innerHTML = `
     <p class="crumbs"><a href="#/">Top 12</a> › ${esc(d.cat)} › ${esc(d.name)}</p>
     <section class="detail">
@@ -249,6 +290,7 @@ function renderDeal(id) {
         <p class="detail-off">−${discountPct(d)}% · you save ${money(dollarsSaved(d))}</p>
         <p>${chip(d.verdict)} <span class="score-line">Deal score <b>${dealScore(d)}</b> — half discount share, half verdict weight.</span></p>
         ${trapBox}
+        ${spotBox}
         <p class="detail-note">${esc(d.note)}</p>
         <p class="detail-src">Price read at ${esc(d.store)} via ${esc(d.src)}, checked ${CHECKED_ON}.</p>
         <a class="cta" href="${storeLink(d.store, d.name)}" target="_blank" rel="noopener">View at ${esc(d.store)} →</a>
@@ -261,6 +303,7 @@ function renderDeal(id) {
           <div><dt>Discount</dt><dd>−${discountPct(d)}%</dd></div>
           <div><dt>You save</dt><dd>${money(dollarsSaved(d))}</dd></div>
           ${trapGlance}
+          ${spotGlance}
           <div><dt>Deal score</dt><dd>${dealScore(d)} / 100</dd></div>
           <div><dt>Checked</dt><dd>${CHECKED_ON}</dd></div>
         </dl>

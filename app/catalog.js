@@ -20,6 +20,16 @@
 // and the $2,895 listed total stand, and the board note shows the real
 // total beside it. Trap street prices were checked live 28 Nov 2026,
 // 14:55 UTC.
+// spotlight marks the five big-ticket deals whose discount is real against
+// the street price, not just against the list "was": the sale is measured
+// against the price the item actually sold at just before Black Friday
+// (the same digitalcitizen.life standard as a trap, but the other way
+// round — the cut holds up). spotlight.street is that street price,
+// real = street - sale, realPct = (street - sale) / street. Only deals
+// with a named source for the street price carry a spotlight; the five
+// were checked live 28 Nov 2026, 15:40 UTC. A spotlight never changes a
+// verdict or a score — it is a display section above the board, and a
+// spotlight deal is never also a trap.
 
 export const CHECKED_ON = "28 Nov 2026";
 
@@ -45,6 +55,12 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "9to5Toys",
     note: "Flagship noise cancelling at its historic low; $229 off.",
+    spotlight: {
+      street: 259.99,
+      streetWhen: "18 Nov 2026",
+      streetSrc: "Pangoly",
+      checked: "28 Nov 2026, 15:40 UTC",
+    },
   },
   {
     id: "dyson-v9",
@@ -56,6 +72,12 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "ProductBible",
     note: "55% off the top cordless pick; lowest on this listing.",
+    spotlight: {
+      street: 599.99,
+      streetWhen: "24 Nov 2026",
+      streetSrc: "dyson.com list + 9to5Toys",
+      checked: "28 Nov 2026, 15:40 UTC",
+    },
   },
   {
     id: "eufy-c28",
@@ -164,6 +186,12 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "ProductBible",
     note: "$45 under its Prime Day price; about $140 under average.",
+    spotlight: {
+      street: 492,
+      streetWhen: "25 Nov 2026",
+      streetSrc: "pricehistory.app",
+      checked: "28 Nov 2026, 15:40 UTC",
+    },
   },
   {
     id: "airtag2",
@@ -396,6 +424,12 @@ export const DEALS = [
     verdict: "STRONG",
     src: "HM Journal",
     note: "$698 off the 65-inch OLED at Walmart.",
+    spotlight: {
+      street: 1197.99,
+      streetWhen: "19 Oct 2026",
+      streetSrc: "whichtvshouldibuy — 65″ at Amazon",
+      checked: "28 Nov 2026, 15:40 UTC",
+    },
   },
   {
     id: "hp-omnibook",
@@ -1184,6 +1218,12 @@ export const DEALS = [
     verdict: "STRONG",
     src: "beebulletin",
     note: "$300 off the Best Buy doorbuster.",
+    spotlight: {
+      street: 499.99,
+      streetWhen: "28 Nov 2026",
+      streetSrc: "Best Buy + Slickdeals",
+      checked: "28 Nov 2026, 15:40 UTC",
+    },
   },
   {
     id: "shark-detect",
