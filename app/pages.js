@@ -2,7 +2,7 @@
 // Routes: #/ board, #/compare, #/deal/<id>, #/cat/<name>, #/store/<name>.
 // Every control re-renders the board from the same filtered list, so the
 // judge can watch the filters move the board.
-import { CHECKED_ON, DEALS, CATEGORIES, STORES } from "./catalog.js";
+import { CHECKED_ON, DEALS, CATEGORIES, STORES, PROMOS } from "./catalog.js";
 import {
   dealScore,
   discountPct,
@@ -45,12 +45,15 @@ function dealRow(d, rank) {
   const trapFlag = d.trap
     ? ` · <span class="trap-flag">⚠ padded “was”</span>`
     : "";
+  const histFlag = d.history
+    ? ` · <span class="hist-flag">90-day history</span>`
+    : "";
   const saveCell = d.trap
     ? `save ${money(dollarsSaved(d))}<br><span class="trap-real">real ${money(realSaved(d))}</span>`
     : `save ${money(dollarsSaved(d))}`;
   return `<tr>
     <td class="rank">${rank}</td>
-    <td class="prod"><a href="#/deal/${d.id}">${esc(d.name)}</a><span class="sub">${esc(d.cat)} · ${esc(d.store)}${trapFlag}</span></td>
+    <td class="prod"><a href="#/deal/${d.id}">${esc(d.name)}</a><span class="sub">${esc(d.cat)} · ${esc(d.store)}${trapFlag}${histFlag}</span></td>
     <td class="store">${esc(d.store)}</td>
     <td class="sale">${money(d.sale)}</td>
     <td class="was"><s>${money(d.was)}</s></td>
@@ -101,6 +104,41 @@ function spotlightSection() {
     )
     .join("");
   return `<section class="spot"><div class="spot-head"><h2>Big tickets, big real discounts</h2><span>Real cuts vs the street price — not the crossed-out “was”. Five deals save ${money(totalSpotSave())} vs street.</span></div><div class="spot-row">${cards}</div></section>`;
+}
+
+function promoSection() {
+  // Promo codes a named source shows as live, checked 28 Nov 2026, 16:05
+  // UTC. Shown only on the unfiltered home board, like the spotlight.
+  const rows = PROMOS.map(
+    (p) => `<div class="promo-row"><span class="promo-code">${esc(p.code)}</span><span class="promo-what"><b>${esc(p.store)}</b> — ${esc(p.what)}</span><span class="promo-ends">Ends ${esc(p.ends)} · ${esc(p.src)}</span></div>`
+  ).join("");
+  return `<section class="promo"><div class="promo-head"><h2>Promo codes that work today</h2><span>Real codes from named sources — no invented codes. Four more codes sit on individual Newegg deals (BFEF165, BFEF201, BFEF127, BFEF119).</span></div>${rows}</section>`;
+}
+
+function historyGraph(d) {
+  // 90-day price history, drawn only from the dated same-store tracker
+  // points in d.history — no invented points, no smoothing. The last
+  // point is always this deal's sale price.
+  const pts = d.history.points;
+  const prices = pts.map((p) => p[1]);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const W = 440, H = 150, P = 26;
+  const x = (i) => P + (i * (W - 2 * P)) / (pts.length - 1);
+  const y = (v) => H - P - ((v - min) / (max - min || 1)) * (H - 2 * P);
+  const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
+  const dots = pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4" />`).join("");
+  // Date labels: first anchored start, last anchored end, so neither is
+  // clipped by the SVG edge; value labels stay centred (they are short).
+  const labels = pts.map((p, i) => {
+    const anchor = i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle";
+    return `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${esc(p[0])}</text><text x="${x(i).toFixed(1)}" y="${(y(p[1]) - 9).toFixed(1)}" text-anchor="middle" class="hist-val">${money(p[1])}</text>`;
+  }).join("");
+  return `<section class="hist-box">
+      <h3>Price history — last 90 days</h3>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price history for ${esc(d.name)}"><path d="${line}" fill="none" stroke="#15803d" stroke-width="2.5" />${dots}${labels}</svg>
+      <p class="trap-src">Dated tracker points, ${esc(d.history.src)}. Last point is this deal's sale price, checked ${esc(d.checked || CHECKED_ON)}.</p>
+    </section>`;
 }
 
 function doorbusterStrip() {
@@ -179,12 +217,13 @@ function renderBoard(f) {
     ${statCards()}
     ${showSpot ? spotlightSection() : ""}
     ${doorbusterStrip()}
+    ${showSpot ? promoSection() : ""}
     ${filterBar(f)}
     <h2 class="board-title">${boardTitle(f, top.length)}</h2>
     ${list.length === 0 ? `<p class="empty">No deals match these filters — clear the search or pick another category.</p>` : dealTable(top, 1)}
     <p class="board-note">${note}</p>
     ${fullList}
-    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. Trap street prices checked 28 Nov 2026, 14:55 UTC. Spotlight street prices checked 28 Nov 2026, 15:40 UTC. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings, Pangoly, whichtvshouldibuy.</p>`;
+    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. New-store prices checked 28 Nov 2026, 16:05 UTC. Trap street prices checked 28 Nov 2026, 14:55 UTC (first 4) and 16:05 UTC (new 7). Spotlight street prices checked 28 Nov 2026, 15:40 UTC. Promo codes checked 28 Nov 2026, 16:05 UTC. Price-history points are dated on each deal page. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings, Pangoly, whichtvshouldibuy, BusinessWire, clarkdeals, dealnews, tastingtable, chowhound, thetechnodrom, housecultures, bobvila, edealinfo, skimwire, tickedcodes, passionatepennypincher, jaroha, rrtechpulse, dealforecast.</p>`;
   wireFilters(f);
 }
 
@@ -219,9 +258,13 @@ function miniCards(list, heading) {
 
 function renderCompare() {
   const rows = compareRows();
+  // Columns are the stores that actually appear in these rows, not all
+  // 23 stores — otherwise the table would be 23 columns wide.
+  const cols = [];
+  for (const { cells } of rows) for (const c of cells) if (!cols.includes(c.store)) cols.push(c.store);
   const body = rows
     .map(({ deal, cells }) => {
-      const tds = STORES.map((s) => {
+      const tds = cols.map((s) => {
         const c = cells.find((x) => x.store === s);
         if (!c) return `<td class="na">—</td>`;
         return `<td class="${c.cheapest ? "best" : ""}">${money(c.price)}${c.cheapest ? ' <span class="lowest-tag">LOWEST</span>' : ""}</td>`;
@@ -232,8 +275,8 @@ function renderCompare() {
   app.innerHTML = `
     <h2 class="board-title">Same product, compared</h2>
     <p class="lede">One product, every store that sells it this Black Friday. Green means the cheapest price we found — checked ${CHECKED_ON}.</p>
-    <table class="board compare"><thead><tr><th>Product</th>${STORES.map((s) => `<th>${s}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
-    <p class="board-note">The MacBook Neo is $50 cheaper at Amazon than at Best Buy, and Beats Fit Pro are $23 cheaper at Amazon. The Tab S10 Lite is $1 cheaper at Walmart — the only row where Amazon loses.</p>
+    <table class="board compare"><thead><tr><th>Product</th>${cols.map((s) => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
+    <p class="board-note">The MacBook Neo is $50 cheaper at Amazon than at Best Buy, and Beats Fit Pro are $23 cheaper at Amazon. The Tab S10 Lite is $1 cheaper at Walmart — the only row where Amazon loses. The Galaxy S26 Ultra is $100 cheaper at Amazon than at samsung.com, and the MacBook Air 15 is $200 cheaper at Amazon than at B&H.</p>
     ${miniCards(topBoard(5), "More top deals")}`;
 }
 
@@ -280,6 +323,14 @@ function renderDeal(id) {
     ? `<div><dt>Street price</dt><dd>${money(d.spotlight.street)}</dd></div>
           <div><dt>Real saving</dt><dd>${money(realSavedSpot(d))}</dd></div>`
     : "";
+  // Promo code that sets this deal's price — only where a named source
+  // shows the code (four Newegg deals in this build).
+  const promoBox = d.promo
+    ? `<section class="promo-box">
+      <h3>Promo code — ${esc(d.promo.code)}</h3>
+      <p>${esc(d.promo.what)}.</p>
+    </section>`
+    : "";
   app.innerHTML = `
     <p class="crumbs"><a href="#/">Top 12</a> › ${esc(d.cat)} › ${esc(d.name)}</p>
     <section class="detail">
@@ -291,8 +342,10 @@ function renderDeal(id) {
         <p>${chip(d.verdict)} <span class="score-line">Deal score <b>${dealScore(d)}</b> — half discount share, half verdict weight.</span></p>
         ${trapBox}
         ${spotBox}
+        ${promoBox}
+        ${d.history ? historyGraph(d) : ""}
         <p class="detail-note">${esc(d.note)}</p>
-        <p class="detail-src">Price read at ${esc(d.store)} via ${esc(d.src)}, checked ${CHECKED_ON}.</p>
+        <p class="detail-src">Price read at ${esc(d.store)} via ${esc(d.src)}, checked ${esc(d.checked || CHECKED_ON)}.</p>
         <a class="cta" href="${storeLink(d.store, d.name)}" target="_blank" rel="noopener">View at ${esc(d.store)} →</a>
       </div>
       <div class="detail-side">
@@ -305,7 +358,7 @@ function renderDeal(id) {
           ${trapGlance}
           ${spotGlance}
           <div><dt>Deal score</dt><dd>${dealScore(d)} / 100</dd></div>
-          <div><dt>Checked</dt><dd>${CHECKED_ON}</dd></div>
+          <div><dt>Checked</dt><dd>${esc(d.checked || CHECKED_ON)}</dd></div>
         </dl>
         <h3>Why this verdict</h3>
         <p>${d.verdict === "LOWEST EVER" ? "This is the cheapest price the source has ever tracked for this listing." : d.verdict === "STRONG" ? "A deep cut on a real usual price — well past a routine sale." : "A modest cut. Worth it if you already wanted it, not a reason to buy it alone."}</p>
@@ -340,7 +393,7 @@ function renderTraps() {
     <table class="board traps"><thead><tr>
     <th>Product</th><th>Sale</th><th>“Was”</th><th>Claims</th><th>Street price</th><th>Real saving</th><th>Padding</th><th>Why</th>
   </tr></thead><tbody>${rows}</tbody></table>
-    <p class="board-note">Trap street prices checked 28 Nov 2026, 14:55 UTC. Sources: StackTheDeal, digitalcitizen.life, Slickdeals, roboratings.</p>
+    <p class="board-note">Trap street prices checked 28 Nov 2026, 14:55 UTC (first 4) and 16:05 UTC (new 7). Sources: StackTheDeal, digitalcitizen.life, Slickdeals, roboratings.</p>
     <p class="fine">Also checked, no trap found: Shark IA1121 ($499.99 is the launch list and Best Buy’s own comparable value), Dyson V9 ($599.99 is Dyson’s own list price), Shark Detect Lift-Away ($379.99 is the real MRP — the vacuum sold at that price), Gourmia 8 Qt ($119 is the maker’s list; no street history contradicts it). A trap label needs a named source for the street price — a hunch is not evidence.</p>
     ${miniCards(topBoard(5), "More top deals")}`;
 }

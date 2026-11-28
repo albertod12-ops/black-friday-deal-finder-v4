@@ -125,9 +125,35 @@ const SEARCH_BASE = {
   "Best Buy": "https://www.bestbuy.com/site/searchpage.jsp?st=",
   Walmart: "https://www.walmart.com/search?q=",
   Target: "https://www.target.com/s?searchTerm=",
+  Newegg: "https://www.newegg.com/p/pl?d=",
+  Costco: "https://www.costco.com/CatalogSearch?dept=All&keyword=",
+  "Kohl's": "https://www.kohls.com/search.jsp?search=",
+  "Macy's": "https://www.macys.com/shop/featured?searchTerm=",
+  "Home Depot": "https://www.homedepot.com/s/",
+  "Lowe's": "https://www.lowes.com/search?searchTerm=",
+  "B&H": "https://www.bhphotovideo.com/c/search?q=",
+  Dell: "https://www.dell.com/en-us/search/",
+  Lenovo: "https://www.lenovo.com/us/en/search?query=",
+  Samsung: "https://www.samsung.com/us/search/?search=",
+};
+
+// Maker stores: their search-URL format was not verified, so the CTA links
+// to the store home page instead of a guessed search URL (a guessed URL
+// risks a 404). Retail stores above link to the store's own search.
+const HOME_BASE = {
+  eufy: "https://us.eufy.com/",
+  Roborock: "https://us.roborock.com/",
+  XREAL: "https://www.xreal.com/",
+  Insta360: "https://store.insta360.com/",
+  Dreame: "https://us.dreametech.com/",
+  ECOVACS: "https://www.ecovacs.com/us/",
+  iRobot: "https://www.irobot.com/",
+  VITURE: "https://www.viture.com/",
+  GoPro: "https://gopro.com/",
 };
 
 export function storeLink(store, name) {
+  if (HOME_BASE[store]) return HOME_BASE[store];
   return (SEARCH_BASE[store] || "https://www.amazon.com/s?k=") + encodeURIComponent(name);
 }
 
