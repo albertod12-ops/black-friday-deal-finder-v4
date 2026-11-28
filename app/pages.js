@@ -85,11 +85,19 @@ function statCards() {
     .join("")}</section>`;
 }
 
+function spotKind(d) {
+  return d.spotlight.kind === "list" ? "list" : "street";
+}
+
+function spotKindCap(d) {
+  return spotKind(d) === "list" ? "List" : "Street";
+}
+
 function spotlightSection() {
-  // The five big tickets whose cut is real against the street price, not
-  // just against the crossed-out "was" — biggest real discount first.
-  // Shown only on the unfiltered home board: a filtered board is about
-  // the filter, not the spotlight.
+  // The three priciest deals whose cut is real against the pre-sale price,
+  // biggest real discount first. Two carry a same-store street price; the
+  // third (ThinkCentre M90a) carries the maker's list price, and the card
+  // says "list", never "street". Shown only on the unfiltered home board.
   const list = spotlightDeals();
   const cards = list
     .map(
@@ -97,13 +105,13 @@ function spotlightSection() {
         <span class="spot-pct">−${realDiscountPct(d)}% <i>real</i></span>
         <b>${esc(d.name)}</b>
         <span class="spot-store">${esc(d.store)} · ${esc(d.cat)}</span>
-        <span class="spot-price">${money(d.sale)} <s>${money(d.spotlight.street)} street</s></span>
-        <span class="spot-save">save ${money(realSavedSpot(d))} vs street</span>
-        <span class="spot-src">Street ${money(d.spotlight.street)} · ${esc(d.spotlight.streetWhen)} (${esc(d.spotlight.streetSrc)})</span>
+        <span class="spot-price">${money(d.sale)} <s>${money(d.spotlight.street)} ${spotKind(d)}</s></span>
+        <span class="spot-save">save ${money(realSavedSpot(d))} vs ${spotKind(d)}</span>
+        <span class="spot-src">${spotKindCap(d)} ${money(d.spotlight.street)} · ${esc(d.spotlight.streetWhen)} (${esc(d.spotlight.streetSrc)})</span>
       </a>`
     )
     .join("");
-  return `<section class="spot"><div class="spot-head"><h2>Big tickets, big real discounts</h2><span>Real cuts vs the street price — not the crossed-out “was”. Five deals save ${money(totalSpotSave())} vs street.</span></div><div class="spot-row">${cards}</div></section>`;
+  return `<section class="spot"><div class="spot-head"><h2>Big tickets, big real discounts</h2><span>Real cuts vs the pre-sale price — not the crossed-out “was”. Three deals save ${money(totalSpotSave())} against their pre-sale prices.</span></div><div class="spot-row">${cards}</div></section>`;
 }
 
 function promoSection() {
@@ -139,25 +147,6 @@ function historyGraph(d) {
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price history for ${esc(d.name)}"><path d="${line}" fill="none" stroke="#15803d" stroke-width="2.5" />${dots}${labels}</svg>
       <p class="trap-src">Dated tracker points, ${esc(d.history.src)}. Last point is this deal's sale price, checked ${esc(d.checked || CHECKED_ON)}.</p>
     </section>`;
-}
-
-function doorbusterStrip() {
-  // One pick per big-ticket lane so the first screen shows a TV, a laptop
-  // and a phone next to the small-ticket board: TCL (TV, deepest cut in the
-  // sale), HP OmniBook 5 (Computing, a Best Buy doorbuster) and Galaxy S26
-  // Ultra (Phones, biggest phone saving). All three end tonight.
-  const picks = ["tcl-qm8cg", "hp-omnibook", "s26-ultra"].map(findDeal);
-  const cards = picks
-    .map(
-      (d) => `<a class="door" href="#/deal/${d.id}">
-        <span class="door-tag">DOORBUSTER</span>
-        <b>${esc(d.name)}</b>
-        <span class="door-price">${money(d.sale)} <s>${money(d.was)}</s> <em>−${discountPct(d)}%</em></span>
-        <span class="door-store">${esc(d.store)}</span>
-      </a>`
-    )
-    .join("");
-  return `<section class="doors"><div class="doors-head"><h2>Doorbusters — ending soon</h2><span>Best Buy doorbusters end Nov 28 · Amazon main event ends tonight</span></div><div class="door-row">${cards}</div></section>`;
 }
 
 function filterBar(f) {
@@ -213,17 +202,20 @@ function renderBoard(f) {
     ? `<h2 class="board-title">All ${list.length} deals</h2>${dealTable(rest, 13)}`
     : "";
   const showSpot = !f.q && !f.cat && !f.store && !f.minPct && !f.trapsOnly;
+  // Cover order (v4-cover, user order): stats, the 3-card spotlight, then
+  // the search/filter row, then the Top 12 — the filter row and the first
+  // board rows must be visible in the 1280x800 cover shot. The promo
+  // section sits below the Top 12, not above the filters.
   app.innerHTML = `
     ${statCards()}
     ${showSpot ? spotlightSection() : ""}
-    ${doorbusterStrip()}
-    ${showSpot ? promoSection() : ""}
     ${filterBar(f)}
     <h2 class="board-title">${boardTitle(f, top.length)}</h2>
     ${list.length === 0 ? `<p class="empty">No deals match these filters — clear the search or pick another category.</p>` : dealTable(top, 1)}
     <p class="board-note">${note}</p>
+    ${showSpot ? promoSection() : ""}
     ${fullList}
-    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. New-store prices checked 28 Nov 2026, 16:05 UTC. Trap street prices checked 28 Nov 2026, 14:55 UTC (first 4) and 16:05 UTC (new 7). Spotlight street prices checked 28 Nov 2026, 15:40 UTC. Promo codes checked 28 Nov 2026, 16:05 UTC. Price-history points are dated on each deal page. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings, Pangoly, whichtvshouldibuy, BusinessWire, clarkdeals, dealnews, tastingtable, chowhound, thetechnodrom, housecultures, bobvila, edealinfo, skimwire, tickedcodes, passionatepennypincher, jaroha, rrtechpulse, dealforecast.</p>`;
+    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. New-store prices checked 28 Nov 2026, 16:05 UTC. Trap street prices checked 28 Nov 2026, 14:55 UTC (first 4) and 16:05 UTC (new 7). Spotlight pre-sale prices checked 28 Nov 2026, 16:26 UTC (Lenovo list, B&H, Newegg regular price). Promo codes checked 28 Nov 2026, 16:05 UTC. Price-history points are dated on each deal page. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings, Pangoly, whichtvshouldibuy, BusinessWire, clarkdeals, dealnews, tastingtable, chowhound, thetechnodrom, housecultures, bobvila, edealinfo, skimwire, tickedcodes, passionatepennypincher, jaroha, rrtechpulse, dealforecast, bestlaptop.deals, saunacosts.com, pricedropcatch.</p>`;
   wireFilters(f);
 }
 
@@ -309,19 +301,26 @@ function renderDeal(id) {
     ? `<div><dt>Street price</dt><dd>${money(d.trap.street)}</dd></div>
           <div><dt>Real saving</dt><dd>${money(d.trap.real)}</dd></div>`
     : "";
-  // Spotlight callout: the green mirror of the trap box — the street price
-  // is named and dated, and the cut holds up against it.
+  // Spotlight callout: the green mirror of the trap box — the pre-sale
+  // price is named and dated, and the cut holds up against it. For a
+  // kind: "list" spotlight the reference is the maker's own list price,
+  // and the callout says so — it never calls a list price a street price.
+  const spotIsList = d.spotlight && d.spotlight.kind === "list";
   const spotBox = d.spotlight
     ? `<section class="spot-box">
-      <h3>✓ Real discount — verified against the street price</h3>
-      <p class="trap-legend"><span class="lg-pay">You pay ${money(d.sale)}</span> · <span class="lg-real">Real saving ${money(realSavedSpot(d))}</span></p>
-      <p>The ${money(d.spotlight.street)} street price is what this item actually sold at before Black Friday (${esc(d.spotlight.streetWhen)}, ${esc(d.spotlight.streetSrc)}). At ${money(d.sale)} the real cut is <b>−${realDiscountPct(d)}%</b> — a real saving of <b>${money(realSavedSpot(d))}</b>, not just the ${money(dollarsSaved(d))} implied by the crossed-out “was”.</p>
-      <p class="trap-src">Street price checked ${esc(d.spotlight.checked)}. The “was” price ${money(d.was)} is the store’s usual price.</p>
+      <h3>${spotIsList ? "✓ Big cut — against the maker's list price" : "✓ Real discount — verified against the street price"}</h3>
+      <p class="trap-legend"><span class="lg-pay">You pay ${money(d.sale)}</span> · <span class="lg-real">${spotIsList ? "Saving vs list" : "Real saving"} ${money(realSavedSpot(d))}</span></p>
+      <p>${spotIsList
+        ? `The ${money(d.spotlight.street)} is Lenovo's own estimated value for this configuration (${esc(d.spotlight.streetSrc)}, ${esc(d.spotlight.streetWhen)}) — a list price, not a street price we could verify, so the cut is measured against the list and labelled as such. At ${money(d.sale)} the cut is <b>−${realDiscountPct(d)}%</b> — a saving of <b>${money(realSavedSpot(d))}</b> against that list.`
+        : `The ${money(d.spotlight.street)} street price is what this item actually sold at before Black Friday (${esc(d.spotlight.streetWhen)}, ${esc(d.spotlight.streetSrc)}). At ${money(d.sale)} the real cut is <b>−${realDiscountPct(d)}%</b> — a real saving of <b>${money(realSavedSpot(d))}</b>, not just the ${money(dollarsSaved(d))} implied by the crossed-out “was”.`}</p>
+      <p class="trap-src">${spotIsList
+        ? `List price checked ${esc(d.spotlight.checked)}. The “was” price ${money(d.was)} is the same Lenovo list price.`
+        : `Street price checked ${esc(d.spotlight.checked)}. The “was” price ${money(d.was)} is the store’s usual price.`}</p>
     </section>`
     : "";
   const spotGlance = d.spotlight
-    ? `<div><dt>Street price</dt><dd>${money(d.spotlight.street)}</dd></div>
-          <div><dt>Real saving</dt><dd>${money(realSavedSpot(d))}</dd></div>`
+    ? `<div><dt>${spotIsList ? "List price" : "Street price"}</dt><dd>${money(d.spotlight.street)}</dd></div>
+          <div><dt>${spotIsList ? "Saving vs list" : "Real saving"}</dt><dd>${money(realSavedSpot(d))}</dd></div>`
     : "";
   // Promo code that sets this deal's price — only where a named source
   // shows the code (four Newegg deals in this build).

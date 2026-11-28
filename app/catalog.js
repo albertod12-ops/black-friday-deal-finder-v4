@@ -20,16 +20,22 @@
 // and the $2,895 listed total stand, and the board note shows the real
 // total beside it. Trap street prices were checked live 28 Nov 2026,
 // 14:55 UTC.
-// spotlight marks the five big-ticket deals whose discount is real against
-// the street price, not just against the list "was": the sale is measured
+// spotlight marks the three priciest deals whose discount is real against
+// the pre-sale price, not just against the list "was": the sale is measured
 // against the price the item actually sold at just before Black Friday
 // (the same digitalcitizen.life standard as a trap, but the other way
-// round — the cut holds up). spotlight.street is that street price,
-// real = street - sale, realPct = (street - sale) / street. Only deals
-// with a named source for the street price carry a spotlight; the five
-// were checked live 28 Nov 2026, 15:40 UTC. A spotlight never changes a
-// verdict or a score — it is a display section above the board, and a
-// spotlight deal is never also a trap.
+// round — the cut holds up). spotlight.street is that pre-sale price,
+// real = street - sale, realPct = (street - sale) / street. Two of the
+// three carry a same-store street price with a named source; the third
+// (ThinkCentre M90a) carries kind: "list" — its $4,029 is Lenovo's own
+// estimated value, a list price, not a street price we could verify, and
+// the card labels it "list", never "street". All three were checked live
+// 28 Nov 2026, 16:26 UTC. A spotlight never changes a verdict or a score
+// — it is a display section above the board, and a spotlight deal is never
+// also a trap. (v4-cover: the five street-verified spotlights from
+// 15:40 UTC were retired — the user asked for the three priciest deals
+// with the biggest discounts instead; the doorbuster strip was removed
+// the same round, and TAKE20 was dropped — it expired 28 Nov 2026.)
 // v4-rebuild (28 Nov 2026, 16:05 UTC): 87 new deals from 10 new retail
 // stores (Newegg, Costco, Kohl's, Macy's, Home Depot, Lowe's, B&H, Dell,
 // Lenovo, Samsung) and 9 maker stores (eufy, Roborock, XREAL, Insta360,
@@ -38,7 +44,24 @@
 // source shows live) plus per-deal promo where a code sets the price;
 // 90-day price history on 3 deals (history) — only where 3+ dated
 // same-store tracker points exist; per-deal checked time in checked.
-// Macy's "was" prices are Macy's own list prices, stated in each note.
+// v4-cover (28 Nov 2026, 23:26 WIB — user order: search/filter must be on
+// the cover, pick ONE of spotlight/doorbuster, spotlight the 3 priciest
+// deals with the biggest discounts): spotlight is now the 3 priciest
+// street-honest deals (Legion Pro 7i $2,599 −33.3%, Alienware Aurora
+// $2,249.99 −32.0%, ThinkCentre M90a $1,679 −58.3% vs Lenovo list);
+// doorbuster strip removed from the home page; promo section moved below
+// the Top 12; TAKE20 dropped (expired 28 Nov 2026). Rejected as
+// spotlights, with live street evidence: Almost Heaven sauna $5,800 —
+// Costco's own 6-person models list at $5,999.99 (Emerson, $700 savings
+// → regular $6,699.99; saunacosts.com, checked 26 Nov 2026), so the real
+// cut is at best 13.4% and the $7,500 "was" is not street-verified;
+// Samsung Bespoke fridge $1,899 — pricedropcatch 90-day median $1,899,
+// latest $1,799 (28 Nov 03:08 UTC), highest $3,199 once: the sale IS the
+// typical price, real cut ~0% (a likely 12th trap — flagged for the
+// coordinator, NOT added here: this round is cover-only); LG C6 42"
+// $899.99 — LG.com charged $1,049.99 on 2 Nov (digitalcitizen.life),
+// real cut only 14.3%. Runner-up kept out: Dreame X60 $989.99, street
+// $1,499.99 verified, real −34.0% — 4th priciest, not in the top 3.
 
 export const CHECKED_ON = "28 Nov 2026";
 
@@ -68,12 +91,6 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "9to5Toys",
     note: "Flagship noise cancelling at its historic low; $229 off.",
-    spotlight: {
-      street: 259.99,
-      streetWhen: "18 Nov 2026",
-      streetSrc: "Pangoly",
-      checked: "28 Nov 2026, 15:40 UTC",
-    },
   },
   {
     id: "dyson-v9",
@@ -85,12 +102,6 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "ProductBible",
     note: "55% off the top cordless pick; lowest on this listing.",
-    spotlight: {
-      street: 599.99,
-      streetWhen: "24 Nov 2026",
-      streetSrc: "dyson.com list + 9to5Toys",
-      checked: "28 Nov 2026, 15:40 UTC",
-    },
     history: {
       src: "dealforecast.com (42-day watch)",
       points: [["2 Nov 2026", 599.99], ["15 Nov 2026", 269.99], ["28 Nov 2026", 269.99]],
@@ -207,12 +218,6 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "ProductBible",
     note: "$45 under its Prime Day price; about $140 under average.",
-    spotlight: {
-      street: 492,
-      streetWhen: "25 Nov 2026",
-      streetSrc: "pricehistory.app",
-      checked: "28 Nov 2026, 15:40 UTC",
-    },
   },
   {
     id: "airtag2",
@@ -446,12 +451,6 @@ export const DEALS = [
     verdict: "STRONG",
     src: "HM Journal",
     note: "$698 off the 65-inch OLED at Walmart.",
-    spotlight: {
-      street: 1197.99,
-      streetWhen: "19 Oct 2026",
-      streetSrc: "whichtvshouldibuy — 65″ at Amazon",
-      checked: "28 Nov 2026, 15:40 UTC",
-    },
   },
   {
     id: "hp-omnibook",
@@ -1241,12 +1240,6 @@ export const DEALS = [
     verdict: "STRONG",
     src: "beebulletin",
     note: "$300 off the Best Buy doorbuster.",
-    spotlight: {
-      street: 499.99,
-      streetWhen: "28 Nov 2026",
-      streetSrc: "Best Buy + Slickdeals",
-      checked: "28 Nov 2026, 15:40 UTC",
-    },
   },
   {
     id: "shark-detect",
@@ -1341,6 +1334,12 @@ export const DEALS = [
     verdict: "STRONG",
     src: "Newegg (press release)",
     note: "$1,058 off the Alienware desktop.",
+    spotlight: {
+      street: 3307.99,
+      streetWhen: "18 Nov 2026",
+      streetSrc: "Newegg regular price (BusinessWire)",
+      checked: "28 Nov 2026, 16:26 UTC",
+    },
     checked: "28 Nov 2026, 16:05 UTC",
   },
   {
@@ -1587,7 +1586,7 @@ export const DEALS = [
     was: 199.99,
     verdict: "STRONG",
     src: "svrdeals",
-    note: "$100 off plus $15 Kohl's Cash; TAKE20 takes it to $79.99.",
+    note: "$100 off plus $15 Kohl's Cash.",
     checked: "28 Nov 2026, 16:05 UTC",
   },
   {
@@ -1944,6 +1943,12 @@ export const DEALS = [
     verdict: "STRONG",
     src: "dealnews",
     note: "$1,300 off the Legion Pro 7i.",
+    spotlight: {
+      street: 3899,
+      streetWhen: "27 Nov 2026",
+      streetSrc: "B&H + bestlaptop.deals",
+      checked: "28 Nov 2026, 16:26 UTC",
+    },
     checked: "28 Nov 2026, 16:05 UTC",
   },
   {
@@ -2080,6 +2085,13 @@ export const DEALS = [
     verdict: "STRONG",
     src: "dealnews",
     note: "$2,350 off the all-in-one.",
+    spotlight: {
+      street: 4029,
+      streetWhen: "28 Nov 2026",
+      streetSrc: "Lenovo Est. Value + dealnews",
+      checked: "28 Nov 2026, 16:26 UTC",
+      kind: "list",
+    },
     checked: "28 Nov 2026, 16:05 UTC",
   },
   {
@@ -2466,9 +2478,9 @@ export const CATEGORIES = [
 ];
 
 // Promo codes that a named source shows as live, checked 28 Nov 2026, 16:05 UTC.
-// Only real codes from named sources — no invented codes.
+// Only real codes from named sources — no invented codes. TAKE20 was
+// removed 28 Nov 2026, 23:26 WIB: it expired that day.
 export const PROMOS = [
-  { store: "Kohl's", code: "TAKE20", what: "Extra 20% off Black Friday purchases, in store and online", ends: "28 Nov 2026", src: "tickedcodes (checked kohls.com 28 Nov)" },
   { store: "Kohl's", code: "10HOME", what: "Extra 10% off floor care, kitchen & furniture (Rewards members)", ends: "30 Nov 2026", src: "tickedcodes" },
   { store: "Kohl's", code: "REWARDS10", what: "Extra 10% off personal care (Rewards members)", ends: "30 Nov 2026", src: "passionatepennypincher" },
   { store: "Dell", code: "WELCOME10", what: "10% off", ends: "3 Dec 2026", src: "Slickdeals" },
