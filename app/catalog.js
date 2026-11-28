@@ -16,10 +16,12 @@
 // digitalcitizen.life standard), trap.real = street - sale, trap.padding =
 // claimed saving - real saving. Only deals with a named source for the
 // street price carry a trap; a hunch is not evidence. Verdicts and scores
-// are NOT changed by a trap — the flag is an overlay, so the Top 12 order
-// and the $2,895 listed total stand, and the board note shows the real
-// total beside it. Trap street prices were checked live 28 Nov 2026,
-// 14:55 UTC.
+// are NOT changed by a trap — the flag is an overlay, and the board note
+// shows the real total beside the listed one. (v4-top12price: the Top 12
+// is ordered by sale price, highest first — that order changed by user
+// order, not by traps — and the full list stays ranked by deal score.)
+// Trap street prices were checked live 28 Nov 2026, 14:55 UTC (first 4)
+// and 16:05 UTC (new 7).
 // spotlight marks the three priciest deals whose discount is real against
 // the pre-sale price, not just against the list "was": the sale is measured
 // against the price the item actually sold at just before Black Friday

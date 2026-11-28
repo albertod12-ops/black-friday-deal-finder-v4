@@ -1,7 +1,10 @@
 // DealSummit v3 — scoring, filtering and cross-store compare logic.
 // A deal's score is half its discount share and half its verdict weight:
-// LOWEST EVER counts 100, STRONG 75, ROUTINE 45. The board ranks by score,
-// ties broken by the bigger dollar saving, then the bigger discount.
+// LOWEST EVER counts 100, STRONG 75, ROUTINE 45. The board's Top 12
+// ranks by sale price, highest first (v4-top12price, user order 28 Nov
+// 2026 — the Top 12 used to rank by score; the order changed, the scores
+// did not); the full list below it ranks by score, ties broken by the
+// bigger dollar saving, then the bigger discount.
 import { DEALS, COMPARE_IDS } from "./catalog.js";
 
 export const VERDICT_WEIGHT = { "LOWEST EVER": 100, STRONG: 75, ROUTINE: 45 };
@@ -79,18 +82,38 @@ export function byLowestPrice(a, b) {
   return a.sale - b.sale;
 }
 
+// Highest sale price first — the board's Top 12 order. Ties broken by
+// the bigger deal score, then the bigger discount, so the cut at the 12th
+// row is deterministic: at $1,500, zfold8 (score 61) beats
+// de-xps14-core7 (score 54).
+export function byHighestPrice(a, b) {
+  const p = b.sale - a.sale;
+  if (p !== 0) return p;
+  const s = dealScore(b) - dealScore(a);
+  if (s !== 0) return s;
+  return discountPct(b) - discountPct(a);
+}
+
+// title = the phrase the board title uses for this order ("Top 12 deals
+// — highest price first"); order = the phrase the board note uses
+// ("Top 12 ordered by sale price, highest first").
 export const SORTS = {
-  score: { label: "Top score", fn: byScore },
-  pct: { label: "Biggest % off", fn: byBiggestPct },
-  save: { label: "Biggest $ saving", fn: byBiggestSave },
-  price: { label: "Lowest price", fn: byLowestPrice },
+  highest: { label: "Highest price", title: "highest price first", order: "sale price, highest first", fn: byHighestPrice },
+  score: { label: "Top score", title: "by score", order: "deal score", fn: byScore },
+  pct: { label: "Biggest % off", title: "biggest % off first", order: "biggest % off", fn: byBiggestPct },
+  save: { label: "Biggest $ saving", title: "biggest $ saving first", order: "biggest $ saving", fn: byBiggestSave },
+  price: { label: "Lowest price", title: "lowest price first", order: "lowest price", fn: byLowestPrice },
 };
 
 // Filters: { q, cat, store, minPct, sort, trapsOnly }. Every filter narrows
 // the same list the board renders, so the board visibly follows the controls.
-export function applyFilters(f) {
+// filterDeals is the filter half without sorting: the board needs the
+// filtered set twice — the Top 12 ordered by the sort dropdown, and the
+// full list ranked by deal score — so the two orders are computed
+// separately instead of sharing one sorted list.
+export function filterDeals(f) {
   const q = (f.q || "").trim().toLowerCase();
-  let list = DEALS.filter((d) => {
+  return DEALS.filter((d) => {
     if (f.cat && d.cat !== f.cat) return false;
     if (f.store && d.store !== f.store) return false;
     if (f.minPct && discountPct(d) < f.minPct) return false;
@@ -99,12 +122,21 @@ export function applyFilters(f) {
       return false;
     return true;
   });
-  const sort = SORTS[f.sort] || SORTS.score;
-  return [...list].sort(sort.fn);
+}
+
+export function applyFilters(f) {
+  const sort = SORTS[f.sort] || SORTS.highest;
+  return [...filterDeals(f)].sort(sort.fn);
 }
 
 export function topBoard(n) {
   return [...DEALS].sort(byScore).slice(0, n);
+}
+
+// The board's Top 12: the priciest deals first. Scores, verdicts and
+// prices are untouched — only the order changes.
+export function topBoardByPrice(n) {
+  return [...DEALS].sort(byHighestPrice).slice(0, n);
 }
 
 export function countVerdict(v) {

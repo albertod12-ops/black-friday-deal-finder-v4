@@ -15,7 +15,8 @@ import {
   spotlightDeals,
   totalSpotSave,
   money,
-  applyFilters,
+  filterDeals,
+  byScore,
   topBoard,
   countVerdict,
   deepestCut,
@@ -175,31 +176,45 @@ function filterBar(f) {
 }
 
 function boardTitle(f, n) {
-  if (f.q) return `Top ${n} deals matching “${f.q}”`;
-  if (f.trapsOnly) return `Top ${n} deals with a padded “was”`;
-  if (f.cat) return `Top ${n} ${f.cat} deals`;
-  if (f.store) return `Top ${n} deals at ${f.store}`;
-  if (f.minPct) return `Top ${n} deals at ${f.minPct}% off or more`;
-  return `Top ${n} deals by score`;
+  // The title always names the order the Top 12 is actually in — highest
+  // price first by default, and whatever the sort dropdown says when the
+  // user changes it — so no title ever claims "by score" while the rows
+  // are ordered by price.
+  const t = (SORTS[f.sort] || SORTS.highest).title;
+  if (f.q) return `Top ${n} deals matching “${f.q}” — ${t}`;
+  if (f.trapsOnly) return `Top ${n} deals with a padded “was” — ${t}`;
+  if (f.cat) return `Top ${n} ${f.cat} deals — ${t}`;
+  if (f.store) return `Top ${n} deals at ${f.store} — ${t}`;
+  if (f.minPct) return `Top ${n} deals at ${f.minPct}% off or more — ${t}`;
+  return `Top ${n} deals — ${t}`;
 }
 
 function renderBoard(f) {
-  const list = applyFilters(f);
-  const top = list.slice(0, 12);
-  const rest = list.slice(12);
+  // Two orders on one page, computed separately: the Top 12 ordered by
+  // the sort dropdown (highest price first by default), and the full list
+  // below ranked by deal score. The Top 12 ids are excluded from the full
+  // list so no deal appears twice and none goes missing.
+  const base = filterDeals(f);
+  const sort = SORTS[f.sort] || SORTS.highest;
+  const top = [...base].sort(sort.fn).slice(0, 12);
+  const topIds = new Set(top.map((d) => d.id));
+  const rest = [...base].filter((d) => !topIds.has(d.id)).sort(byScore);
   const topSave = top.reduce((s, d) => s + dollarsSaved(d), 0);
   const topReal = top.reduce((s, d) => s + realSaved(d), 0);
   const topTraps = top.filter((d) => d.trap).length;
   // The note tells the truth twice: the listed total, and the real total
-  // once the padded "was" prices are stripped out.
+  // once the padded "was" prices are stripped out — and it names both
+  // orders on the page, so the score column is never mistaken for the
+  // Top 12's order.
+  const orderLine = `Top ${top.length} ordered by ${sort.order}. The full list below is ranked by deal score.`;
   const note = topTraps
-    ? `Top ${top.length} save <b>${money(topSave)}</b> at list — <b>${money(topReal)}</b> vs the street prices we checked. ${topTraps} padded “was” price${topTraps > 1 ? "s" : ""} caught — see <a href="#/traps">Price traps</a>. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`
-    : `Top ${top.length} save <b>${money(topSave)}</b> combined. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`;
+    ? `${orderLine} Top ${top.length} save <b>${money(topSave)}</b> at list — <b>${money(topReal)}</b> vs the street prices we checked. ${topTraps} padded “was” price${topTraps > 1 ? "s" : ""} caught — see <a href="#/traps">Price traps</a>. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`
+    : `${orderLine} Top ${top.length} save <b>${money(topSave)}</b> combined. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`;
   // The full list only exists when there are rows past the top 12. When a
   // filter leaves 12 or fewer deals, the board above already shows them
   // all — printing "No deals match" there would contradict the board.
   const fullList = rest.length
-    ? `<h2 class="board-title">All ${list.length} deals</h2>${dealTable(rest, 13)}`
+    ? `<h2 class="board-title">All ${base.length} deals</h2>${dealTable(rest, top.length + 1)}`
     : "";
   const showSpot = !f.q && !f.cat && !f.store && !f.minPct && !f.trapsOnly;
   // Cover order (v4-cover, user order): stats, the 3-card spotlight, then
@@ -211,7 +226,7 @@ function renderBoard(f) {
     ${showSpot ? spotlightSection() : ""}
     ${filterBar(f)}
     <h2 class="board-title">${boardTitle(f, top.length)}</h2>
-    ${list.length === 0 ? `<p class="empty">No deals match these filters — clear the search or pick another category.</p>` : dealTable(top, 1)}
+    ${base.length === 0 ? `<p class="empty">No deals match these filters — clear the search or pick another category.</p>` : dealTable(top, 1)}
     <p class="board-note">${note}</p>
     ${showSpot ? promoSection() : ""}
     ${fullList}
@@ -403,9 +418,9 @@ function route() {
   if (parts[0] === "compare") return renderCompare();
   if (parts[0] === "traps") return renderTraps();
   if (parts[0] === "deal") return renderDeal(parts[1]);
-  if (parts[0] === "cat") return renderBoard({ q: "", cat: decodeURIComponent(parts[1] || ""), store: "", minPct: 0, sort: "score" });
-  if (parts[0] === "store") return renderBoard({ q: "", cat: "", store: decodeURIComponent(parts[1] || ""), minPct: 0, sort: "score" });
-  renderBoard({ q: "", cat: "", store: "", minPct: 0, sort: "score" });
+  if (parts[0] === "cat") return renderBoard({ q: "", cat: decodeURIComponent(parts[1] || ""), store: "", minPct: 0, sort: "highest" });
+  if (parts[0] === "store") return renderBoard({ q: "", cat: "", store: decodeURIComponent(parts[1] || ""), minPct: 0, sort: "highest" });
+  renderBoard({ q: "", cat: "", store: "", minPct: 0, sort: "highest" });
 }
 
 export function startRouter() {
