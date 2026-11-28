@@ -53,6 +53,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 8px 16px 26px; color: #6b72
 .empty { background: #fff; border: 1px solid #e3dcc9; border-radius: 8px; padding: 18px; }
 
 table.board { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e3dcc9; border-radius: 8px; overflow: hidden; font-size: 14px; }
+.tbl-wrap { overflow-x: auto; }
 .board th { background: #123524; color: #f3ead3; text-align: left; font-size: 12px; letter-spacing: .4px; padding: 6px 8px; }
 .board td { padding: 4px 8px; border-top: 1px solid #eee9db; vertical-align: middle; }
 .board tr:hover td { background: #f7f3e8; }
@@ -162,6 +163,10 @@ table.board { width: 100%; border-collapse: collapse; background: #fff; border: 
   .promo-head h2 { white-space: normal; }
   .promo-row { flex-wrap: wrap; gap: 4px; }
   .promo-ends { white-space: normal; }
-  .board .save, .board .was { display: none; }
+  .board .save, .board .was, .board .store, .board .save-h, .board .was-h { display: none; }
+  .board th, .board td { padding-left: 4px; padding-right: 4px; }
+  .score-bar { width: 30px; }
+  .chip { padding: 3px 4px; font-size: 10px; }
+  main { padding: 12px 8px; }
   table.board { font-size: 13px; }
 }

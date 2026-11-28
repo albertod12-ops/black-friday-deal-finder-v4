@@ -67,10 +67,10 @@ function dealRow(d, rank) {
 
 function dealTable(list, startAt) {
   const rows = list.map((d, i) => dealRow(d, startAt + i)).join("");
-  return `<table class="board"><thead><tr>
-    <th>#</th><th>Product</th><th>Store</th><th>Sale</th><th>Usual</th>
-    <th>Off</th><th>Saved</th><th>Score</th><th>Verdict</th>
-  </tr></thead><tbody>${rows}</tbody></table>`;
+  return `<div class="tbl-wrap"><table class="board"><thead><tr>
+    <th>#</th><th>Product</th><th class="store">Store</th><th>Sale</th><th class="was-h">Usual</th>
+    <th>Off</th><th class="save-h">Saved</th><th>Score</th><th>Verdict</th>
+  </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function statCards() {
@@ -282,7 +282,7 @@ function renderCompare() {
   app.innerHTML = `
     <h2 class="board-title">Same product, compared</h2>
     <p class="lede">One product, every store that sells it this Black Friday. Green means the cheapest price we found — checked ${CHECKED_ON}.</p>
-    <table class="board compare"><thead><tr><th>Product</th>${cols.map((s) => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
+    <div class="tbl-wrap"><table class="board compare"><thead><tr><th>Product</th>${cols.map((s) => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
     <p class="board-note">The MacBook Neo is $50 cheaper at Amazon than at Best Buy, and Beats Fit Pro are $23 cheaper at Amazon. The Tab S10 Lite is $1 cheaper at Walmart — the only row where Amazon loses. The Galaxy S26 Ultra is $100 cheaper at Amazon than at samsung.com, and the MacBook Air 15 is $200 cheaper at Amazon than at B&H.</p>
     ${miniCards(topBoard(5), "More top deals")}`;
 }
@@ -296,9 +296,9 @@ function renderDeal(id) {
   const rivals = compareRows().find((r) => r.deal.id === id);
   const rivalBlock = rivals
     ? `<h2 class="board-title">Same product at other stores</h2>
-      <table class="board compare"><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="board compare"><thead><tr><th>Store</th><th>Price</th><th></th></tr></thead><tbody>
       ${rivals.cells.map((c) => `<tr><td>${esc(c.store)}</td><td>${money(c.price)}</td><td>${c.cheapest ? '<span class="lowest-tag">LOWEST</span>' : ""}</td></tr>`).join("")}
-      </tbody></table>`
+      </tbody></table></div>`
     : "";
   const more = topBoard(5).filter((x) => x.id !== id).slice(0, 3);
   // Price-trap callout: the stacked bar splits the "was" price into what
@@ -404,9 +404,9 @@ function renderTraps() {
   app.innerHTML = `
     <h2 class="board-title">Price traps caught — ${list.length}</h2>
     <p class="lede">A “was” price is only honest if somebody paid it. For each deal below we checked the most recent price the same store charged before the Black Friday sale: the real saving is the sale against that street price, not against the maker’s list. The list price is real as a list — the padding is the gap between the claimed saving and the real one. ${money(totalPadding)} of claimed savings across these ${list.length} deals is padding. Verdicts and scores are unchanged: a trap is a flag on the deal, not a re-grade.</p>
-    <table class="board traps"><thead><tr>
-    <th>Product</th><th>Sale</th><th>“Was”</th><th>Claims</th><th>Street price</th><th>Real saving</th><th>Padding</th><th>Why</th>
-  </tr></thead><tbody>${rows}</tbody></table>
+    <div class="tbl-wrap"><table class="board traps"><thead><tr>
+    <th>Product</th><th>Sale</th><th class="was-h">“Was”</th><th class="save-h">Claims</th><th>Street price</th><th>Real saving</th><th>Padding</th><th>Why</th>
+  </tr></thead><tbody>${rows}</tbody></table></div>
     <p class="board-note">Trap street prices checked 28 Nov 2026, 14:55 UTC (first 4) and 16:05 UTC (new 7). Sources: StackTheDeal, digitalcitizen.life, Slickdeals, roboratings.</p>
     <p class="fine">Also checked, no trap found: Shark IA1121 ($499.99 is the launch list and Best Buy’s own comparable value), Dyson V9 ($599.99 is Dyson’s own list price), Shark Detect Lift-Away ($379.99 is the real MRP — the vacuum sold at that price), Gourmia 8 Qt ($119 is the maker’s list; no street history contradicts it). A trap label needs a named source for the street price — a hunch is not evidence.</p>
     ${miniCards(topBoard(5), "More top deals")}`;
