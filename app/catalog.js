@@ -9,6 +9,17 @@
 // price is the lowest it has ever tracked; STRONG = a deep cut on a real
 // price; ROUTINE = a modest cut that is still a deal. rivals lists the same
 // product's price at other stores, for the cross-store compare page.
+// trap marks a padded "was": the list price is real as a list, but the
+// store charged a much lower street price just before the sale, so the
+// claimed saving overstates the real one. trap.street is the most recent
+// price the same store charged before the Black Friday sale (the
+// digitalcitizen.life standard), trap.real = street - sale, trap.padding =
+// claimed saving - real saving. Only deals with a named source for the
+// street price carry a trap; a hunch is not evidence. Verdicts and scores
+// are NOT changed by a trap — the flag is an overlay, so the Top 12 order
+// and the $2,895 listed total stand, and the board note shows the real
+// total beside it. Trap street prices were checked live 28 Nov 2026,
+// 14:55 UTC.
 
 export const CHECKED_ON = "28 Nov 2026";
 
@@ -56,6 +67,15 @@ export const DEALS = [
     verdict: "LOWEST EVER",
     src: "ProductBible",
     note: "Lowest Amazon price ever; $50 under Prime Day.",
+    trap: {
+      street: 499.99,
+      streetWhen: "18 Oct 2026",
+      streetSrc: "digitalcitizen.life",
+      real: 120,
+      padding: 300,
+      checked: "28 Nov 2026, 14:55 UTC",
+      why: "The eufy store sold the C28 at $499.99 from April through 18 Oct 2026 (digitalcitizen.life, checked 25 Nov 2026); its 90-day average is $568 (roboratings). The $799.99 is the list price — the real saving is $120, not $420.",
+    },
   },
   {
     id: "echo-time",
@@ -78,6 +98,15 @@ export const DEALS = [
     verdict: "STRONG",
     src: "svrdeals",
     note: "$1,300 off the flagship OLED; half price.",
+    trap: {
+      street: 1499.99,
+      streetWhen: "18 Oct 2026",
+      streetSrc: "digitalcitizen.life",
+      real: 100,
+      padding: 1200,
+      checked: "28 Nov 2026, 14:55 UTC",
+      why: "LG.com charged $1,499.99 on 18 Oct 2026 and the TV has sat at $1,399.99 since late October (digitalcitizen.life, 26 Nov 2026). The $2,699.99 is the March launch price — the real saving is $100, not $1,300.",
+    },
   },
   {
     id: "tcl-qm8cg",
@@ -89,6 +118,15 @@ export const DEALS = [
     verdict: "STRONG",
     src: "9to5Toys",
     note: "Doorbuster: 70% off, the deepest cut in the sale.",
+    trap: {
+      street: 749.99,
+      streetWhen: "21 Nov 2026",
+      streetSrc: "StackTheDeal",
+      real: 150,
+      padding: 1250,
+      checked: "28 Nov 2026, 14:55 UTC",
+      why: "Best Buy sold this TV at $749.99 days before the doorbuster (StackTheDeal, 21 Nov 2026) and $800 on 30 Oct. The $1,999.99 is the maker's list price — real as a list, but nobody paid it recently, so the real saving is $150, not $1,400.",
+    },
   },
   {
     id: "gourmia-af",
@@ -148,6 +186,15 @@ export const DEALS = [
     verdict: "STRONG",
     src: "svrdeals",
     note: "Cheapest 55-inch QLED in the whole sale.",
+    trap: {
+      street: 199.99,
+      streetWhen: "14 Nov 2026",
+      streetSrc: "Slickdeals",
+      real: 30,
+      padding: 200,
+      checked: "28 Nov 2026, 14:55 UTC",
+      why: "Slickdeals' deal history shows this TV at $199.99 on 14 Nov 2026 (and $209.99 in July). Best Buy's $399.99 is a 'comparable value', which Best Buy notes may not be a previous selling price — the real saving is $30, not $230.",
+    },
   },
   {
     id: "fire-stick-plus",

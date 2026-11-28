@@ -7,6 +7,9 @@ import {
   dealScore,
   discountPct,
   dollarsSaved,
+  realSaved,
+  trapPadding,
+  traps,
   money,
   applyFilters,
   topBoard,
@@ -35,14 +38,20 @@ function scoreCell(d) {
 }
 
 function dealRow(d, rank) {
+  const trapFlag = d.trap
+    ? ` · <span class="trap-flag">⚠ padded “was”</span>`
+    : "";
+  const saveCell = d.trap
+    ? `save ${money(dollarsSaved(d))}<br><span class="trap-real">real ${money(realSaved(d))}</span>`
+    : `save ${money(dollarsSaved(d))}`;
   return `<tr>
     <td class="rank">${rank}</td>
-    <td class="prod"><a href="#/deal/${d.id}">${esc(d.name)}</a><span class="sub">${esc(d.cat)} · ${esc(d.store)}</span></td>
+    <td class="prod"><a href="#/deal/${d.id}">${esc(d.name)}</a><span class="sub">${esc(d.cat)} · ${esc(d.store)}${trapFlag}</span></td>
     <td class="store">${esc(d.store)}</td>
     <td class="sale">${money(d.sale)}</td>
     <td class="was"><s>${money(d.was)}</s></td>
     <td class="pct">−${discountPct(d)}%</td>
-    <td class="save">save ${money(dollarsSaved(d))}</td>
+    <td class="save">${saveCell}</td>
     <td>${scoreCell(d)}</td>
     <td>${chip(d.verdict)}</td>
   </tr>`;
@@ -70,7 +79,11 @@ function statCards() {
 }
 
 function doorbusterStrip() {
-  const picks = ["tcl-qm8cg", "shark-ia1121", "echo-dot-max"].map(findDeal);
+  // One pick per big-ticket lane so the first screen shows a TV, a laptop
+  // and a phone next to the small-ticket board: TCL (TV, deepest cut in the
+  // sale), HP OmniBook 5 (Computing, a Best Buy doorbuster) and Galaxy S26
+  // Ultra (Phones, biggest phone saving). All three end tonight.
+  const picks = ["tcl-qm8cg", "hp-omnibook", "s26-ultra"].map(findDeal);
   const cards = picks
     .map(
       (d) => `<a class="door" href="#/deal/${d.id}">
@@ -105,11 +118,13 @@ function filterBar(f) {
     <select id="store">${storeOpts.join("")}</select>
     <select id="minpct">${pctOpts.join("")}</select>
     <select id="sort">${sortOpts.join("")}</select>
+    <label class="trap-only"><input type="checkbox" id="trapsOnly"${f.trapsOnly ? " checked" : ""}> ⚠ Traps only</label>
   </section>`;
 }
 
 function boardTitle(f, n) {
   if (f.q) return `Top ${n} deals matching “${f.q}”`;
+  if (f.trapsOnly) return `Top ${n} deals with a padded “was”`;
   if (f.cat) return `Top ${n} ${f.cat} deals`;
   if (f.store) return `Top ${n} deals at ${f.store}`;
   if (f.minPct) return `Top ${n} deals at ${f.minPct}% off or more`;
@@ -121,6 +136,13 @@ function renderBoard(f) {
   const top = list.slice(0, 12);
   const rest = list.slice(12);
   const topSave = top.reduce((s, d) => s + dollarsSaved(d), 0);
+  const topReal = top.reduce((s, d) => s + realSaved(d), 0);
+  const topTraps = top.filter((d) => d.trap).length;
+  // The note tells the truth twice: the listed total, and the real total
+  // once the padded "was" prices are stripped out.
+  const note = topTraps
+    ? `Top ${top.length} save <b>${money(topSave)}</b> at list — <b>${money(topReal)}</b> vs the street prices we checked. ${topTraps} padded “was” price${topTraps > 1 ? "s" : ""} caught — see <a href="#/traps">Price traps</a>. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`
+    : `Top ${top.length} save <b>${money(topSave)}</b> combined. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`;
   // The full list only exists when there are rows past the top 12. When a
   // filter leaves 12 or fewer deals, the board above already shows them
   // all — printing "No deals match" there would contradict the board.
@@ -133,9 +155,9 @@ function renderBoard(f) {
     ${filterBar(f)}
     <h2 class="board-title">${boardTitle(f, top.length)}</h2>
     ${list.length === 0 ? `<p class="empty">No deals match these filters — clear the search or pick another category.</p>` : dealTable(top, 1)}
-    <p class="board-note">Top ${top.length} save <b>${money(topSave)}</b> combined. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).</p>
+    <p class="board-note">${note}</p>
     ${fullList}
-    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals.</p>`;
+    <p class="fine">Every price checked ${CHECKED_ON} at the named store or in a deals source naming the store. Trap street prices checked 28 Nov 2026, 14:55 UTC. Sources: 9to5Toys, 9to5Mac, 9to5Google, densky, beebulletin, svrdeals, Inc., thurrott, ProductBible, PopSci, topsave, HM Journal, buyvia, TradingView, The Oregonian, CNN Underscored, techbargains, Gizmodo, Slickdeals, digitalcitizen.life, StackTheDeal, roboratings.</p>`;
   wireFilters(f);
 }
 
@@ -146,11 +168,13 @@ function wireFilters(f) {
     store: document.getElementById("store").value,
     minPct: Number(document.getElementById("minpct").value) || 0,
     sort: document.getElementById("sort").value,
+    trapsOnly: document.getElementById("trapsOnly").checked,
   });
   for (const id of ["q", "cat", "store", "minpct", "sort"]) {
     const el = document.getElementById(id);
     el.addEventListener(id === "q" ? "input" : "change", () => renderBoard(read()));
   }
+  document.getElementById("trapsOnly").addEventListener("change", () => renderBoard(read()));
 }
 
 function miniCards(list, heading) {
@@ -200,6 +224,21 @@ function renderDeal(id) {
       </tbody></table>`
     : "";
   const more = topBoard(5).filter((x) => x.id !== id).slice(0, 3);
+  // Price-trap callout: the stacked bar splits the "was" price into what
+  // you pay, the real saving against the street price, and the padding.
+  const trapBox = d.trap
+    ? `<section class="trap-box">
+      <h3>⚠ Price trap — padded “was”</h3>
+      <div class="trap-bar"><i class="trap-pay" style="width:${((d.sale / d.was) * 100).toFixed(1)}%"></i><i class="trap-real-bar" style="width:${((d.trap.real / d.was) * 100).toFixed(1)}%"></i><i class="trap-pad" style="width:${((d.trap.padding / d.was) * 100).toFixed(1)}%"></i></div>
+      <p class="trap-legend"><span class="lg-pay">You pay ${money(d.sale)}</span> · <span class="lg-real">Real saving ${money(d.trap.real)}</span> · <span class="lg-pad">Padding ${money(d.trap.padding)}</span></p>
+      <p>Claims ${money(dollarsSaved(d))} off. ${esc(d.trap.why)}</p>
+      <p class="trap-src">Street price ${money(d.trap.street)} at ${esc(d.store)} on ${esc(d.trap.streetWhen)} (${esc(d.trap.streetSrc)}). Trap checked ${esc(d.trap.checked)}. Full list: <a href="#/traps">Price traps</a>.</p>
+    </section>`
+    : "";
+  const trapGlance = d.trap
+    ? `<div><dt>Street price</dt><dd>${money(d.trap.street)}</dd></div>
+          <div><dt>Real saving</dt><dd>${money(d.trap.real)}</dd></div>`
+    : "";
   app.innerHTML = `
     <p class="crumbs"><a href="#/">Top 12</a> › ${esc(d.cat)} › ${esc(d.name)}</p>
     <section class="detail">
@@ -209,6 +248,7 @@ function renderDeal(id) {
         <p class="detail-price">${money(d.sale)} <s>${money(d.was)}</s></p>
         <p class="detail-off">−${discountPct(d)}% · you save ${money(dollarsSaved(d))}</p>
         <p>${chip(d.verdict)} <span class="score-line">Deal score <b>${dealScore(d)}</b> — half discount share, half verdict weight.</span></p>
+        ${trapBox}
         <p class="detail-note">${esc(d.note)}</p>
         <p class="detail-src">Price read at ${esc(d.store)} via ${esc(d.src)}, checked ${CHECKED_ON}.</p>
         <a class="cta" href="${storeLink(d.store, d.name)}" target="_blank" rel="noopener">View at ${esc(d.store)} →</a>
@@ -220,6 +260,7 @@ function renderDeal(id) {
           <div><dt>Usual price</dt><dd>${money(d.was)}</dd></div>
           <div><dt>Discount</dt><dd>−${discountPct(d)}%</dd></div>
           <div><dt>You save</dt><dd>${money(dollarsSaved(d))}</dd></div>
+          ${trapGlance}
           <div><dt>Deal score</dt><dd>${dealScore(d)} / 100</dd></div>
           <div><dt>Checked</dt><dd>${CHECKED_ON}</dd></div>
         </dl>
@@ -233,10 +274,39 @@ function renderDeal(id) {
     ${miniCards(more, "More top deals")}`;
 }
 
+function renderTraps() {
+  const list = traps();
+  const totalPadding = list.reduce((s, d) => s + trapPadding(d), 0);
+  const rows = list
+    .map(
+      (d) => `<tr>
+    <td class="prod"><a href="#/deal/${d.id}">${esc(d.name)}</a><span class="sub">${esc(d.cat)} · ${esc(d.store)} · ${chip(d.verdict)}</span></td>
+    <td class="sale">${money(d.sale)}</td>
+    <td class="was"><s>${money(d.was)}</s></td>
+    <td class="save">save ${money(dollarsSaved(d))}</td>
+    <td>${money(d.trap.street)}<span class="sub">${esc(d.trap.streetSrc)}, ${esc(d.trap.streetWhen)}</span></td>
+    <td class="trap-real-cell"><b>${money(d.trap.real)}</b></td>
+    <td class="pct">${money(d.trap.padding)}</td>
+    <td class="trap-why">${esc(d.trap.why)}</td>
+  </tr>`
+    )
+    .join("");
+  app.innerHTML = `
+    <h2 class="board-title">Price traps caught — ${list.length}</h2>
+    <p class="lede">A “was” price is only honest if somebody paid it. For each deal below we checked the most recent price the same store charged before the Black Friday sale: the real saving is the sale against that street price, not against the maker’s list. The list price is real as a list — the padding is the gap between the claimed saving and the real one. ${money(totalPadding)} of claimed savings across these ${list.length} deals is padding. Verdicts and scores are unchanged: a trap is a flag on the deal, not a re-grade.</p>
+    <table class="board traps"><thead><tr>
+    <th>Product</th><th>Sale</th><th>“Was”</th><th>Claims</th><th>Street price</th><th>Real saving</th><th>Padding</th><th>Why</th>
+  </tr></thead><tbody>${rows}</tbody></table>
+    <p class="board-note">Trap street prices checked 28 Nov 2026, 14:55 UTC. Sources: StackTheDeal, digitalcitizen.life, Slickdeals, roboratings.</p>
+    <p class="fine">Also checked, no trap found: Shark IA1121 ($499.99 is the launch list and Best Buy’s own comparable value), Dyson V9 ($599.99 is Dyson’s own list price), Shark Detect Lift-Away ($379.99 is the real MRP — the vacuum sold at that price), Gourmia 8 Qt ($119 is the maker’s list; no street history contradicts it). A trap label needs a named source for the street price — a hunch is not evidence.</p>
+    ${miniCards(topBoard(5), "More top deals")}`;
+}
+
 function route() {
   const hash = location.hash || "#/";
   const parts = hash.slice(2).split("/");
   if (parts[0] === "compare") return renderCompare();
+  if (parts[0] === "traps") return renderTraps();
   if (parts[0] === "deal") return renderDeal(parts[1]);
   if (parts[0] === "cat") return renderBoard({ q: "", cat: decodeURIComponent(parts[1] || ""), store: "", minPct: 0, sort: "score" });
   if (parts[0] === "store") return renderBoard({ q: "", cat: "", store: decodeURIComponent(parts[1] || ""), minPct: 0, sort: "score" });

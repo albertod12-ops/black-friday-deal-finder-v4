@@ -14,6 +14,21 @@ export function dollarsSaved(d) {
   return Math.round((d.was - d.sale) * 100) / 100;
 }
 
+// Price-trap overlay: the real saving is the sale against the street price
+// the store charged just before the sale, not against the list "was".
+// Scores and verdicts are untouched — a trap is a flag, not a re-grade.
+export function realSaved(d) {
+  return d.trap ? Math.round((d.trap.street - d.sale) * 100) / 100 : dollarsSaved(d);
+}
+
+export function trapPadding(d) {
+  return d.trap ? Math.round((dollarsSaved(d) - realSaved(d)) * 100) / 100 : 0;
+}
+
+export function traps() {
+  return DEALS.filter((d) => d.trap);
+}
+
 export function dealScore(d) {
   const w = VERDICT_WEIGHT[d.verdict] ?? 45;
   return Math.round(discountPct(d) * 0.5 + w * 0.5);
@@ -51,14 +66,15 @@ export const SORTS = {
   price: { label: "Lowest price", fn: byLowestPrice },
 };
 
-// Filters: { q, cat, store, minPct, sort }. Every filter narrows the same
-// list the board renders, so the board visibly follows the controls.
+// Filters: { q, cat, store, minPct, sort, trapsOnly }. Every filter narrows
+// the same list the board renders, so the board visibly follows the controls.
 export function applyFilters(f) {
   const q = (f.q || "").trim().toLowerCase();
   let list = DEALS.filter((d) => {
     if (f.cat && d.cat !== f.cat) return false;
     if (f.store && d.store !== f.store) return false;
     if (f.minPct && discountPct(d) < f.minPct) return false;
+    if (f.trapsOnly && !d.trap) return false;
     if (q && !(d.name + " " + d.cat + " " + d.store).toLowerCase().includes(q))
       return false;
     return true;
