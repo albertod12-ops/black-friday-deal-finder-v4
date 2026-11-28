@@ -206,7 +206,12 @@ function renderBoard(f) {
   // once the padded "was" prices are stripped out — and it names both
   // orders on the page, so the score column is never mistaken for the
   // Top 12's order.
-  const orderLine = `Top ${top.length} ordered by ${sort.order}. The full list below is ranked by deal score.`;
+  // The "full list below" clause is only true when a full list actually
+  // renders — filters with 12 or fewer deals (e.g. TV, exactly 12) show
+  // no list below, so naming one would be a lie on the page.
+  const orderLine = rest.length
+    ? `Top ${top.length} ordered by ${sort.order}. The full list below is ranked by deal score.`
+    : `Top ${top.length} ordered by ${sort.order}.`;
   const note = topTraps
     ? `${orderLine} Top ${top.length} save <b>${money(topSave)}</b> at list — <b>${money(topReal)}</b> vs the street prices we checked. ${topTraps} padded “was” price${topTraps > 1 ? "s" : ""} caught — see <a href="#/traps">Price traps</a>. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`
     : `${orderLine} Top ${top.length} save <b>${money(topSave)}</b> combined. Score = half the discount share plus half the verdict weight (lowest-ever 100, strong 75, routine 45).`;
